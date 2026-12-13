@@ -9,7 +9,7 @@ export interface Source {
 }
 
 const STOPWORDS = new Set(
-  "a an the and or for to of in on at by with my me i we our you your this that these those is are be can could would should please help make plan create give write tell show list find explain about week weeks today tomorrow day days next some best good how what why when which".split(
+  "a an the and or for to of in on at by with my me i we our you your this that these those is are be can could would should please help make plan create give write tell show list find explain about week weeks today tomorrow day days next some best good how what why when which revision revise revising study studying prepare preparation prep exam exams test tests notes schedule timetable syllabus learn learning practice quick short simple".split(
     " "
   )
 );

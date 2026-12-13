@@ -9,6 +9,7 @@ export type MissionEvent =
   | { type: "agent_log"; agent: AgentId; line: string }
   | { type: "agent_output"; agent: AgentId; output: string }
   | { type: "orchestrator"; status: string }
+  | { type: "sources"; sources: { title: string; url: string; snippet: string }[] }
   | { type: "final"; answer: string }
   | { type: "error"; message: string };
 

@@ -16,30 +16,119 @@ body {
   font-family: "Space Grotesk Variable", system-ui, sans-serif;
 }
 
-@keyframes spin-slow {
-  to {
-    transform: rotate(360deg);
-  }
+/* ---------- Orbit: one shared, animatable angle ---------- */
+@property --orbit {
+  syntax: "<angle>";
+  inherits: true;
+  initial-value: 0deg;
 }
-.orbit-spin {
-  animation: spin-slow linear infinite;
+@keyframes orbit {
+  to { --orbit: 360deg; }
+}
+.orbit-field {
+  animation: orbit 140s linear infinite;
 }
 
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+@keyframes ring-in {
+  from { opacity: 0; scale: 0.6; }
+  to { opacity: 1; scale: 1; }
+}
+.ring-in { animation: ring-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.ring-in.orbit-spin { animation: ring-in 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both, spin-slow 60s linear infinite; }
+
+@keyframes core-in {
+  from { opacity: 0; scale: 0.4; }
+  to { opacity: 1; scale: 1; }
+}
 @keyframes pulse-core {
   0%, 100% { filter: brightness(1); }
   50% { filter: brightness(1.35); }
 }
-.core-pulse {
-  animation: pulse-core 1.6s ease-in-out infinite;
-}
+.core-in { animation: core-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.core-in.core-pulse { animation: core-in 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both, pulse-core 1.6s ease-in-out infinite; }
 
+@keyframes planet-in {
+  from { opacity: 0; transform: translateY(28px) scale(0.6); }
+  to { opacity: 1; transform: none; }
+}
+.planet-in { animation: planet-in 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+
+@keyframes planet-work {
+  0%, 100% { scale: 1; }
+  50% { scale: 1.08; }
+}
+.planet-work { animation: planet-work 1.4s ease-in-out infinite; }
+
+@keyframes beam-grow {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
 @keyframes dash {
   to { border-color: transparent; }
 }
-.beam {
-  animation: dash 0.8s ease-in-out infinite alternate;
-}
+.beam { animation: beam-grow 0.5s ease-out both, dash 0.8s ease-in-out 0.5s infinite alternate; }
 
+@keyframes check-draw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+.check-draw { stroke-dasharray: 24; animation: check-draw 0.5s ease-out both; }
+
+/* ---------- Floating geometric shapes ---------- */
+@keyframes geo-float {
+  0% { translate: 0 0; rotate: 0deg; }
+  33% { translate: 18px -26px; rotate: calc(var(--spin, 1) * 120deg); }
+  66% { translate: -14px 14px; rotate: calc(var(--spin, 1) * 240deg); }
+  100% { translate: 0 0; rotate: calc(var(--spin, 1) * 360deg); }
+}
+.geo-float { animation: geo-float 28s ease-in-out infinite; }
+
+/* ---------- Sliding transitions ---------- */
+@keyframes slide-down {
+  from { opacity: 0; transform: translateY(-100%); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-up {
+  from { opacity: 0; transform: translateY(28px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-up-sm {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-left {
+  from { opacity: 0; transform: translateX(-36px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes slide-in-right {
+  from { transform: translateX(100%); }
+  to { transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.slide-down { animation: slide-down 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.slide-up { animation: slide-up 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.slide-up-sm { animation: slide-up-sm 0.35s ease-out both; }
+.drawer-in { animation: slide-in-right 0.35s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.backdrop-in { animation: fade-in 0.25s ease-out both; }
+
+.answer > * { animation: slide-left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.answer li { animation: slide-left 0.5s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+.answer li:nth-child(1) { animation-delay: 0.10s; }
+.answer li:nth-child(2) { animation-delay: 0.18s; }
+.answer li:nth-child(3) { animation-delay: 0.26s; }
+.answer li:nth-child(4) { animation-delay: 0.34s; }
+.answer li:nth-child(5) { animation-delay: 0.42s; }
+.answer li:nth-child(6) { animation-delay: 0.50s; }
+.answer li:nth-child(7) { animation-delay: 0.58s; }
+.answer li:nth-child(n + 8) { animation-delay: 0.66s; }
+
+/* ---------- Final answer typography ---------- */
 .answer h1, .answer h2, .answer h3 { font-size: 20px; font-weight: 700; margin: 0 0 12px; color: #e8ecf2; }
 .answer p { margin: 0 0 12px; }
 .answer ul, .answer ol { margin: 0 0 12px; padding-left: 22px; list-style: disc; }
@@ -48,8 +137,14 @@ body {
 .answer input[type="checkbox"] { accent-color: var(--accent); margin-right: 8px; }
 .answer strong { color: #ffffff; }
 .answer em { color: #a3acbd; }
+.answer a { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
 .answer code { font-family: var(--font-mono); background: #1c2230; padding: 1px 6px; border-radius: 4px; }
 
 @media (prefers-reduced-motion: reduce) {
-  .orbit-spin, .core-pulse, .beam { animation: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+  .orbit-field, .geo-float, .orbit-spin { animation: none !important; }
 }

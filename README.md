@@ -8,7 +8,10 @@ One request goes in, an **Orchestrator** breaks it into tasks, and four speciali
 
 ## Features
 
-- Orbital "mission control" UI: each agent lights up, streams its tool calls, and checks off when done
+- Orbital "mission control" UI: agents orbit the core, light up while working, and draw a beam to the orchestrator
+- Real web search for the Researcher (Wikipedia with no key, Tavily when `TAVILY_API_KEY` is set); every answer lists its sources
+- Mission history saved in the browser, in a slide-in drawer
+- Motion: floating geometric shapes, sliding transitions, staggered answer reveal (all off for reduced-motion users)
 - Orchestrator returns a JSON plan, validated with Zod (retry once, then a safe fallback plan)
 - Independent tasks run in parallel; dependent ones wait for their inputs
 - Live streaming of every step with Server-Sent Events
@@ -54,12 +57,14 @@ Open http://localhost:3000.
 | `LLM_API_KEY` | optional | Key for an OpenAI-compatible API. Without it, Jarvis runs in demo mode. |
 | `LLM_BASE_URL` | optional | Defaults to Groq: `https://api.groq.com/openai/v1` |
 | `LLM_MODEL` | optional | Defaults to `llama-3.3-70b-versatile` |
+| `TAVILY_API_KEY` | optional | Better web search for the Researcher. Without it, Jarvis searches Wikipedia. |
 
 The key is only read on the server and is never sent to the browser.
 
 ## Roadmap
 
 - [ ] Google login and saved conversations (Auth.js + Postgres)
-- [ ] Web search tool for the Researcher
+- [x] Web search tool for the Researcher
+- [x] Mission history (browser)
 - [ ] Long-term memory with pgvector
 - [ ] Reminders

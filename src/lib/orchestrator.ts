@@ -1,6 +1,7 @@
 import { z } from "zod";
 import { AGENTS } from "./agents";
 import { callLLM, hasLLM } from "./llm";
+import { searchProvider, searchWeb, toQuery, type Source } from "./search";
 import type { AgentId, MissionEvent, PlanTask } from "./types";
 
 type Emit = (e: MissionEvent) => void;
@@ -23,7 +24,7 @@ const PlanSchema = z.object({
 
 const ORCHESTRATOR_PROMPT = `You are the Orchestrator of Jarvis, a multi-agent assistant.
 Break the user's request into 2-5 tasks for these agents:
-- researcher: finds facts, topics, options
+- researcher: searches the web for facts, topics, options
 - memory: notes user preferences/constraints from the request
 - planner: builds schedules or step-by-step plans (usually depends on researcher)
 - writer: writes the final formatted answer (must depend on every other task)
@@ -31,7 +32,13 @@ Return ONLY JSON: {"tasks":[{"id":"t1","agent":"researcher","input":"...","depen
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
-function demoPlan(goal: string): PlanTask[] {
+interface MissionState {
+  goal: string;
+  live: boolean;
+  sources: Source[];
+}
+
+function defaultPlan(goal: string): PlanTask[] {
   return [
     { id: "t1", agent: "researcher", input: `Find the key topics for: ${goal}`, dependsOn: [] },
     { id: "t2", agent: "memory", input: `Recall preferences relevant to: ${goal}`, dependsOn: [] },
@@ -40,28 +47,50 @@ function demoPlan(goal: string): PlanTask[] {
   ];
 }
 
-const DEMO_LOGS: Record<AgentId, string[]> = {
-  researcher: ["web_search: core topics", "web_search: common weak areas", "ranked 6 topics"],
+const DEMO_LOGS: Partial<Record<AgentId, string[]>> = {
   memory: ["memory.read: study hours", "found: prefers evenings"],
   planner: ["reading research + memory", "splitting into 6 days", "adding revision buffer"],
-  writer: ["formatting as checklist", "adding tips"],
+  writer: ["formatting as checklist", "adding sources"],
 };
 
-function demoOutput(agent: AgentId, goal: string): string {
+const DAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+
+/** Topics for the demo plan: real search result titles, padded with sensible defaults. */
+function topics(state: MissionState): string[] {
+  const fromSearch = state.sources.map((s) => s.title);
+  const fallback = ["Fundamentals", "Core concepts", "Hardest unit, part 1", "Hardest unit, part 2", "Practice problems"];
+  return [...fromSearch, ...fallback].slice(0, 5);
+}
+
+function sourcesMarkdown(sources: Source[]): string {
+  if (!sources.length) return "";
+  return "\n\n**Sources**\n\n" + sources.map((s) => `- [${s.title}](${s.url})`).join("\n");
+}
+
+function demoOutput(agent: AgentId, state: MissionState): string {
+  const t = topics(state);
   switch (agent) {
     case "researcher":
-      return "- Topic 1: fundamentals\n- Topic 2: core concepts\n- Topic 3: practice problems\n- Weak area flagged: the hardest unit";
+      return state.sources.length
+        ? state.sources.map((s) => `- **${s.title}**: ${s.snippet}`).join("\n")
+        : "- No search results; using general topics";
     case "memory":
       return "- Prefers studying in the evening\n- Likes short checklists";
     case "planner":
-      return "Mon: fundamentals\nTue: core concepts\nWed: weak area (part 1)\nThu: weak area (part 2)\nFri: practice problems\nSat: full revision + mock test";
+      return [...t.map((x, i) => `${DAYS[i]}: ${x}`), "Sat: full revision + mock test"].join("\n");
     case "writer":
-      return `## Your plan: ${goal}\n\n- [ ] **Mon** – fundamentals\n- [ ] **Tue** – core concepts\n- [ ] **Wed** – weak area, part 1\n- [ ] **Thu** – weak area, part 2\n- [ ] **Fri** – practice problems\n- [ ] **Sat** – full revision + mock test\n\n_Demo mode: add an LLM_API_KEY on the server for real answers._`;
+      return (
+        `## Your plan: ${state.goal}\n\n` +
+        t.map((x, i) => `- [ ] **${DAYS[i]}** – ${x}`).join("\n") +
+        `\n- [ ] **Sat** – full revision + mock test` +
+        sourcesMarkdown(state.sources) +
+        `\n\n_Demo mode: topics come from a live web search; add an LLM_API_KEY on the server for fully written answers._`
+      );
   }
 }
 
 async function makePlan(goal: string, live: boolean): Promise<PlanTask[]> {
-  if (!live) return demoPlan(goal);
+  if (!live) return defaultPlan(goal);
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const raw = await callLLM(ORCHESTRATOR_PROMPT, goal, { json: true });
@@ -73,30 +102,57 @@ async function makePlan(goal: string, live: boolean): Promise<PlanTask[]> {
       // retry once, then fall back to the safe default plan
     }
   }
-  return demoPlan(goal);
+  return defaultPlan(goal);
 }
 
-async function runTask(task: PlanTask, context: string, goal: string, live: boolean, emit: Emit): Promise<string> {
+/** The Researcher's tool: search the web and report what it found. */
+async function research(task: PlanTask, state: MissionState, emit: Emit): Promise<string> {
+  const query = toQuery(task.input.replace(/^Find the key topics for:\s*/i, "")) || toQuery(state.goal);
+  emit({ type: "agent_log", agent: "researcher", line: `${searchProvider()}.search "${query}"` });
+  try {
+    const found = await searchWeb(query);
+    // Keep every source the Researcher found across tasks, without duplicates.
+    for (const s of found) if (!state.sources.some((x) => x.url === s.url)) state.sources.push(s);
+    emit({ type: "agent_log", agent: "researcher", line: `found ${found.length} sources` });
+    emit({ type: "sources", sources: state.sources });
+  } catch {
+    emit({ type: "agent_log", agent: "researcher", line: "search unavailable, using own knowledge" });
+  }
+  if (!state.live) {
+    await sleep(500);
+    return demoOutput("researcher", state);
+  }
+  const results = state.sources.map((s, i) => `[${i + 1}] ${s.title} — ${s.snippet} (${s.url})`).join("\n");
+  return callLLM(
+    AGENTS.researcher.systemPrompt + " Base your notes on the search results and cite them as [1], [2].",
+    `User request: ${state.goal}\n\nYour task: ${task.input}\n\nSearch results:\n${results || "(none)"}`
+  );
+}
+
+async function runTask(task: PlanTask, context: string, state: MissionState, emit: Emit): Promise<string> {
   emit({ type: "agent_status", agent: task.agent, status: "working", note: task.input });
-  if (!live) {
-    for (const line of DEMO_LOGS[task.agent]) {
+  if (task.agent === "researcher") return research(task, state, emit);
+
+  if (!state.live) {
+    for (const line of DEMO_LOGS[task.agent] ?? []) {
       await sleep(700);
       emit({ type: "agent_log", agent: task.agent, line });
     }
-    return demoOutput(task.agent, goal);
+    return demoOutput(task.agent, state);
   }
   emit({ type: "agent_log", agent: task.agent, line: "thinking…" });
   const agent = AGENTS[task.agent];
-  const prompt = `User request: ${goal}\n\nYour task: ${task.input}${context ? `\n\nResults from other agents:\n${context}` : ""}`;
-  return callLLM(agent.systemPrompt, prompt);
+  const prompt = `User request: ${state.goal}\n\nYour task: ${task.input}${context ? `\n\nResults from other agents:\n${context}` : ""}`;
+  const out = await callLLM(agent.systemPrompt, prompt);
+  return task.agent === "writer" ? out + sourcesMarkdown(state.sources) : out;
 }
 
 export async function runMission(goal: string, emit: Emit): Promise<void> {
-  const live = hasLLM();
-  emit({ type: "mission_start", goal, mode: live ? "live" : "demo" });
+  const state: MissionState = { goal, live: hasLLM(), sources: [] };
+  emit({ type: "mission_start", goal, mode: state.live ? "live" : "demo" });
   emit({ type: "orchestrator", status: "Planning" });
 
-  const tasks = await makePlan(goal, live);
+  const tasks = await makePlan(goal, state.live);
   emit({ type: "plan", tasks });
   for (const t of tasks) emit({ type: "agent_status", agent: t.agent, status: "queued" });
 
@@ -116,7 +172,7 @@ export async function runMission(goal: string, emit: Emit): Promise<void> {
       ready.map(async (t) => {
         const context = t.dependsOn.map((d) => `[${AGENTS[tasks.find((x) => x.id === d)!.agent].name}]\n${outputs.get(d)}`).join("\n\n");
         try {
-          const out = await runTask(t, context, goal, live, emit);
+          const out = await runTask(t, context, state, emit);
           outputs.set(t.id, out);
           emit({ type: "agent_output", agent: t.agent, output: out });
           emit({ type: "agent_status", agent: t.agent, status: "done" });
@@ -131,7 +187,7 @@ export async function runMission(goal: string, emit: Emit): Promise<void> {
 
   emit({ type: "orchestrator", status: "Merging" });
   const writerTask = [...tasks].reverse().find((t) => t.agent === "writer");
-  const answer = writerTask ? outputs.get(writerTask.id)! : [...outputs.values()].join("\n\n");
+  const answer = writerTask ? outputs.get(writerTask.id)! : [...outputs.values()].join("\n\n") + sourcesMarkdown(state.sources);
   emit({ type: "final", answer });
   emit({ type: "orchestrator", status: "Done" });
 }

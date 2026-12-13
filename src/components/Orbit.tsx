@@ -8,13 +8,17 @@ export interface AgentView {
   lastLine?: string;
 }
 
-// Where each agent sits relative to the core (px from centre).
-const POSITIONS: Record<AgentId, { x: number; y: number; size: number }> = {
-  researcher: { x: -210, y: 0, size: 60 },
-  memory: { x: 99, y: -99, size: 48 },
-  planner: { x: 190, y: 190, size: 54 },
-  writer: { x: -160, y: -215, size: 48 },
+// Polar positions around the core: radius (px) and starting angle (deg).
+// One animated angle (--orbit, set on the container) moves every planet and
+// beam together, so beams always stay pointed at their agent.
+const POSITIONS: Record<AgentId, { r: number; deg: number; size: number }> = {
+  researcher: { r: 210, deg: 180, size: 60 },
+  memory: { r: 140, deg: -45, size: 48 },
+  planner: { r: 240, deg: 45, size: 54 },
+  writer: { r: 240, deg: -127, size: 48 },
 };
+
+const ORDER: AgentId[] = ["researcher", "memory", "planner", "writer"];
 
 const ICONS: Record<AgentId, React.ReactNode> = {
   researcher: (
@@ -41,48 +45,49 @@ const STATUS_TEXT: Record<AgentStatus, string> = {
   error: "error",
 };
 
+const angle = (deg: number) => `calc(${deg}deg + var(--orbit))`;
+
 export function Orbit({ agents, core }: { agents: Record<AgentId, AgentView>; core: string }) {
   const coreActive = core !== "Ready" && core !== "Done";
   return (
-    <div className="relative h-[560px] w-full max-w-[980px] overflow-hidden" aria-label="Agents orbiting the orchestrator">
-      {[280, 420, 540].map((d, i) => (
+    <div className="orbit-field relative h-[640px] w-full max-w-[980px] overflow-hidden" aria-label="Agents orbiting the orchestrator">
+      {[280, 420, 480].map((d, i) => (
         <div
           key={d}
           aria-hidden
-          className={`absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border ${
-            i === 1 ? "border-dashed border-[#222838]" : "border-[#1E2330]"
-          } ${coreActive ? "orbit-spin" : ""}`}
-          style={{ width: d, height: d, animationDuration: `${40 + i * 20}s` }}
+          className={`ring-in absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border ${
+            i === 1 ? "orbit-spin border-dashed border-[#222838]" : "border-[#1E2330]"
+          }`}
+          style={{ width: d, height: d, animationDelay: `${i * 120}ms, 0s` }}
         />
       ))}
 
-      {(Object.keys(POSITIONS) as AgentId[]).map((id) => {
+      {ORDER.map((id) => {
         const p = POSITIONS[id];
-        const a = agents[id];
-        if (a.status !== "working") return null;
-        const len = Math.hypot(p.x, p.y);
-        const angle = (Math.atan2(p.y, p.x) * 180) / Math.PI;
+        if (agents[id].status !== "working") return null;
         return (
           <div
             key={`beam-${id}`}
             aria-hidden
             className="beam absolute left-1/2 top-1/2 h-0 origin-left border-t-2 border-dashed border-[var(--accent)]"
-            style={{ width: len - p.size / 2 - 80, transform: `rotate(${angle}deg) translateX(80px)` }}
+            style={{ width: p.r - p.size / 2 - 80, transform: `rotate(${angle(p.deg)}) translateX(80px)` }}
           />
         );
       })}
 
       <div
-        className={`absolute left-1/2 top-1/2 flex h-40 w-40 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center gap-1 rounded-full border-2 border-[var(--accent)] bg-[#10141C] ${
+        className={`core-in absolute left-1/2 top-1/2 flex h-40 w-40 -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center gap-1 rounded-full border-2 border-[var(--accent)] bg-[#10141C] ${
           coreActive ? "core-pulse" : ""
         }`}
         style={{ boxShadow: "0 0 60px rgba(94,230,208,0.35), inset 0 0 40px rgba(94,230,208,0.18)" }}
       >
         <span className="font-mono text-[11px] tracking-[0.14em] text-[var(--accent)]">ORCHESTRATOR</span>
-        <span className="text-[15px] font-medium" aria-live="polite">{core}</span>
+        <span key={core} className="slide-up-sm text-[15px] font-medium" aria-live="polite">
+          {core}
+        </span>
       </div>
 
-      {(Object.keys(POSITIONS) as AgentId[]).map((id) => {
+      {ORDER.map((id, i) => {
         const p = POSITIONS[id];
         const a = agents[id];
         const working = a.status === "working";
@@ -92,39 +97,47 @@ export function Orbit({ agents, core }: { agents: Record<AgentId, AgentView>; co
         return (
           <div
             key={id}
-            className="absolute flex w-44 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-1.5 text-center transition-all duration-500"
-            style={{ left: `calc(50% + ${p.x}px)`, top: `calc(50% + ${p.y}px)` }}
+            className="absolute left-1/2 top-1/2 h-0 w-0"
+            style={{ transform: `rotate(${angle(p.deg)}) translateX(${p.r}px) rotate(calc(-1 * (${p.deg}deg + var(--orbit))))` }}
           >
+            <div className="absolute left-0 top-0 w-44" style={{ transform: `translate(-50%, -${p.size / 2}px)` }}>
             <div
-              className="flex items-center justify-center rounded-full transition-all duration-500"
-              style={{
-                width: working ? p.size + 6 : p.size,
-                height: working ? p.size + 6 : p.size,
-                background: working ? "var(--accent)" : "#161A24",
-                border: working ? "0" : `2px solid ${err ? "#FF6B6B" : done ? "#8B95A8" : queued ? "var(--warm)" : "#333B4D"}`,
-                boxShadow: working ? "0 0 30px var(--accent)" : queued ? "0 0 18px rgba(255,181,71,0.3)" : "none",
-              }}
+              className="planet-in flex w-44 flex-col items-center gap-1.5 text-center"
+              style={{ animationDelay: `${250 + i * 130}ms` }}
             >
-              <svg
-                aria-hidden
-                width="22"
-                height="22"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke={working ? "#0B0D12" : done ? "#C9D1DE" : queued ? "var(--warm)" : "#8B95A8"}
-                strokeWidth="2"
-                strokeLinecap="round"
+              <div
+                className={`flex items-center justify-center rounded-full transition-all duration-500 ${working ? "planet-work" : ""}`}
+                style={{
+                  width: working ? p.size + 6 : p.size,
+                  height: working ? p.size + 6 : p.size,
+                  background: working ? "var(--accent)" : "#161A24",
+                  border: working ? "0" : `2px solid ${err ? "#FF6B6B" : done ? "#8B95A8" : queued ? "var(--warm)" : "#333B4D"}`,
+                  boxShadow: working ? "0 0 30px var(--accent)" : queued ? "0 0 18px rgba(255,181,71,0.3)" : "none",
+                }}
               >
-                {done ? <path d="M5 12l4 4 10-10" /> : ICONS[id]}
-              </svg>
+                <svg
+                  aria-hidden
+                  width="22"
+                  height="22"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke={working ? "#0B0D12" : done ? "#C9D1DE" : queued ? "var(--warm)" : "#8B95A8"}
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                >
+                  {done ? <path className="check-draw" d="M5 12l4 4 10-10" /> : ICONS[id]}
+                </svg>
+              </div>
+              <span className={`text-sm font-bold ${a.status === "idle" ? "text-[#A3ACBD]" : ""}`}>{AGENTS[id].name}</span>
+              <span
+                key={`${a.status}-${a.lastLine ?? ""}`}
+                className="slide-up-sm line-clamp-2 font-mono text-[11px]"
+                style={{ color: working ? "var(--accent)" : queued ? "var(--warm)" : err ? "#FF8A8A" : "#A3ACBD" }}
+              >
+                {working && a.lastLine ? a.lastLine : STATUS_TEXT[a.status]}
+              </span>
             </div>
-            <span className={`text-sm font-bold ${a.status === "idle" ? "text-[#A3ACBD]" : ""}`}>{AGENTS[id].name}</span>
-            <span
-              className="line-clamp-2 font-mono text-[11px]"
-              style={{ color: working ? "var(--accent)" : queued ? "var(--warm)" : err ? "#FF8A8A" : "#A3ACBD" }}
-            >
-              {working && a.lastLine ? a.lastLine : STATUS_TEXT[a.status]}
-            </span>
+            </div>
           </div>
         );
       })}

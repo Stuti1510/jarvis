@@ -11,6 +11,7 @@ export type MissionEvent =
   | { type: "orchestrator"; status: string }
   | { type: "sources"; sources: { title: string; url: string; snippet: string }[] }
   | { type: "final"; answer: string }
+  | { type: "saved" }
   | { type: "error"; message: string };
 
 export interface PlanTask {

@@ -18,11 +18,15 @@ function when(iso: string): string {
 
 export function HistoryDrawer({
   items,
+  where,
+  signInHint,
   onClose,
   onOpen,
   onClear,
 }: {
   items: HistoryItem[];
+  where: string;
+  signInHint: boolean;
   onClose: () => void;
   onOpen: (item: HistoryItem) => void;
   onClear: () => void;
@@ -50,7 +54,7 @@ export function HistoryDrawer({
         <div className="flex items-center justify-between border-b border-[#1E2330] px-5 py-4">
           <div>
             <div className="font-mono text-xs tracking-[0.16em] text-[var(--accent)]">HISTORY</div>
-            <div className="text-sm text-[#A3ACBD]">Saved in this browser</div>
+            <div className="text-sm text-[#A3ACBD]">{where}</div>
           </div>
           <button
             ref={closeRef}
@@ -65,6 +69,14 @@ export function HistoryDrawer({
           </button>
         </div>
 
+        {signInHint && (
+          <a
+            href="/api/auth/google"
+            className="mx-3 mt-3 rounded-xl border border-[#262C3B] bg-[#121620] px-4 py-3 text-sm text-[#A3ACBD] hover:border-[var(--accent)]"
+          >
+            <span className="font-semibold text-[#E8ECF2]">Sign in with Google</span> to keep your missions on every device.
+          </a>
+        )}
         <div className="flex-1 overflow-y-auto p-3">
           {items.length === 0 ? (
             <p className="px-2 py-8 text-center text-sm text-[#A3ACBD]">No missions yet. Launch one and it will appear here.</p>

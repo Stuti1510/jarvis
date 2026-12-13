@@ -28,7 +28,7 @@ type Source = { title: string; url: string; snippet: string };
 
 interface Me {
   user: { id: string; email: string; name: string; picture?: string } | null;
-  features: { login: boolean; db: boolean; llm: boolean; search: string };
+  features: { login: boolean; db: boolean; llm: string | false; search: string };
 }
 
 type SpeechRecognitionLike = {

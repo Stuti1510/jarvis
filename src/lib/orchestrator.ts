@@ -105,6 +105,17 @@ async function makePlan(goal: string, live: boolean): Promise<PlanTask[]> {
   return defaultPlan(goal);
 }
 
+/** Call the LLM; if it fails, log why on the agent and fall back to the demo output. */
+async function llmOrFallback(agent: AgentId, state: MissionState, emit: Emit, call: () => Promise<string>): Promise<string> {
+  try {
+    return await call();
+  } catch (err) {
+    const why = err instanceof Error ? err.message.replace("LLM request failed", "AI error") : "AI error";
+    emit({ type: "agent_log", agent, line: `${why}, using fallback` });
+    return demoOutput(agent, state);
+  }
+}
+
 /** The Researcher's tool: search the web and report what it found. */
 async function research(task: PlanTask, state: MissionState, emit: Emit): Promise<string> {
   const query = toQuery(task.input.replace(/^Find the key topics for:\s*/i, "")) || toQuery(state.goal);
@@ -123,9 +134,11 @@ async function research(task: PlanTask, state: MissionState, emit: Emit): Promis
     return demoOutput("researcher", state);
   }
   const results = state.sources.map((s, i) => `[${i + 1}] ${s.title} — ${s.snippet} (${s.url})`).join("\n");
-  return callLLM(
-    AGENTS.researcher.systemPrompt + " Base your notes on the search results and cite them as [1], [2].",
-    `User request: ${state.goal}\n\nYour task: ${task.input}\n\nSearch results:\n${results || "(none)"}`
+  return llmOrFallback("researcher", state, emit, () =>
+    callLLM(
+      AGENTS.researcher.systemPrompt + " Base your notes on the search results and cite them as [1], [2].",
+      `User request: ${state.goal}\n\nYour task: ${task.input}\n\nSearch results:\n${results || "(none)"}`
+    )
   );
 }
 
@@ -143,8 +156,15 @@ async function runTask(task: PlanTask, context: string, state: MissionState, emi
   emit({ type: "agent_log", agent: task.agent, line: "thinking…" });
   const agent = AGENTS[task.agent];
   const prompt = `User request: ${state.goal}\n\nYour task: ${task.input}${context ? `\n\nResults from other agents:\n${context}` : ""}`;
-  const out = await callLLM(agent.systemPrompt, prompt);
-  return task.agent === "writer" ? out + sourcesMarkdown(state.sources) : out;
+  let failed = false;
+  const out = await llmOrFallback(task.agent, state, emit, () =>
+    callLLM(agent.systemPrompt, prompt).catch((e) => {
+      failed = true;
+      throw e;
+    })
+  );
+  // The demo writer output already lists sources; only append them to real LLM answers.
+  return task.agent === "writer" && !failed ? out + sourcesMarkdown(state.sources) : out;
 }
 
 export async function runMission(goal: string, emit: Emit): Promise<void> {

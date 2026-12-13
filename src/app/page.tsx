@@ -40,6 +40,11 @@ type SpeechRecognitionLike = {
   stop: () => void;
 };
 
+/** Models sometimes put HTML line breaks inside table cells; show them as separators instead. */
+function tidyMarkdown(md: string): string {
+  return md.replace(/<br\s*\/?>/gi, " · ");
+}
+
 function loadHistory(): HistoryItem[] {
   try {
     const raw = window.localStorage.getItem(HISTORY_KEY);
@@ -397,9 +402,23 @@ export default function Home() {
             <div className="answer text-[15px] leading-7 text-[#D6DCE6]">
               <ReactMarkdown
                 remarkPlugins={[remarkGfm]}
-                components={{ a: (props) => <a {...props} target="_blank" rel="noopener noreferrer" /> }}
+                components={{
+                  // `node` is react-markdown's syntax-tree node; keep it off the DOM element.
+                  a: ({ node, ...props }) => {
+                    void node;
+                    return <a {...props} target="_blank" rel="noopener noreferrer" />;
+                  },
+                  table: ({ node, ...props }) => {
+                    void node;
+                    return (
+                      <div className="table-wrap">
+                        <table {...props} />
+                      </div>
+                    );
+                  },
+                }}
               >
-                {answer}
+                {tidyMarkdown(answer)}
               </ReactMarkdown>
             </div>
           </section>

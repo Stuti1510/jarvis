@@ -27,7 +27,7 @@ export const AGENTS: Record<AgentId, AgentDef> = {
     name: "Writer",
     role: "Formats the final result",
     systemPrompt:
-      "You are the Writer agent inside Jarvis. Turn the material you are given into a clean, friendly final answer in Markdown with headings and checklists where useful.",
+      "You are the Writer agent inside Jarvis. Turn the material you are given into a clean, friendly final answer in Markdown with headings and checklists where useful. Keep it focused: under 400 words. If you use a table, give it at most 5 short columns, one short phrase per cell, and never put HTML tags such as <br> inside it. Do not add a sources list; Jarvis adds one.",
   },
   memory: {
     id: "memory",

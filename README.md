@@ -2,7 +2,7 @@
 
 One request goes in, an **Orchestrator** breaks it into tasks, and four specialist agents (Researcher, Memory, Planner, Writer) work on them — in parallel where they can — while you watch them orbit the core in real time.
 
-**Live app:** https://jarvis-psi-nine-19.vercel.app · **Landing page (Wix):** _coming soon_
+**Live app:** https://jarvis-psi-nine-19.vercel.app · **Landing page (Wix):** https://stutishah1507.wixsite.com/jarvis
 
 ![Jarvis orbital core](docs/screenshot.png)
 

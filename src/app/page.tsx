@@ -425,6 +425,12 @@ export default function Home() {
         )}
       </main>
 
+      <footer className="relative z-10 flex justify-center gap-6 pb-6 font-mono text-[11px] text-[#6B7488]">
+        <a href="/privacy" className="hover:text-[#A3ACBD]">Privacy</a>
+        <a href="/terms" className="hover:text-[#A3ACBD]">Terms</a>
+        <a href="https://github.com/Stuti1510/jarvis" target="_blank" rel="noopener noreferrer" className="hover:text-[#A3ACBD]">GitHub</a>
+      </footer>
+
       {drawer && (
         <HistoryDrawer
           items={history}

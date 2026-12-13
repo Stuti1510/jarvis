@@ -1,7 +1,7 @@
 // Minimal signed-cookie sessions (HMAC-SHA256). No library needed:
 // the cookie holds base64url(JSON) + "." + signature, and is HttpOnly.
 
-import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 
 export interface SessionUser {
   id: string; // Google account id ("sub")
@@ -13,7 +13,14 @@ export interface SessionUser {
 export const SESSION_COOKIE = "jarvis_session";
 const MAX_AGE = 60 * 60 * 24 * 30; // 30 days
 
-const secret = () => process.env.AUTH_SECRET ?? "";
+// Signing key: AUTH_SECRET if set; otherwise derived from the database password,
+// which is already a private, high-entropy, server-only value. (Changing the
+// database password then signs everyone out, which is acceptable here.)
+function secret(): string {
+  if (process.env.AUTH_SECRET) return process.env.AUTH_SECRET;
+  const base = process.env.POSTGRES_PASSWORD ?? process.env.PGPASSWORD ?? process.env.DATABASE_URL;
+  return base ? createHash("sha256").update(`jarvis-session-v1:${base}`).digest("hex") : "";
+}
 
 const b64url = (buf: Buffer) => buf.toString("base64url");
 
@@ -22,7 +29,7 @@ function sign(payload: string): string {
 }
 
 export function loginEnabled(): boolean {
-  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && process.env.AUTH_SECRET);
+  return Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOOGLE_CLIENT_SECRET && secret());
 }
 
 export function encodeSession(user: SessionUser): string {

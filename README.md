@@ -62,7 +62,7 @@ Open http://localhost:3000.
 | `LLM_MODEL` | optional | Defaults to `llama-3.3-70b-versatile` |
 | `TAVILY_API_KEY` | optional | Better web search for the Researcher. Without it, Jarvis searches Wikipedia. |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | for login | Google Cloud OAuth client (web). Redirect URI: `https://<your-domain>/api/auth/callback/google` |
-| `AUTH_SECRET` | for login | Any long random string; signs session cookies |
+| `AUTH_SECRET` | optional | Signs session cookies. If unset, a key is derived from the database password. |
 | `DATABASE_URL` | for saved missions | Postgres connection string (Supabase, Neon or Vercel Postgres). Tables are created automatically. |
 | `DATABASE_SSL` | optional | Set to `false` only for a local Postgres without SSL |
 

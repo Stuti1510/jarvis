@@ -1,36 +1,65 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Jarvis — multi-agent AI assistant
 
-## Getting Started
+One request goes in, an **Orchestrator** breaks it into tasks, and four specialist agents (Researcher, Memory, Planner, Writer) work on them — in parallel where they can — while you watch them orbit the core in real time.
 
-First, run the development server:
+**Live app:** _coming soon_ · **Landing page (Wix):** _coming soon_
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+![Jarvis orbital core](docs/screenshot.png)
+
+## Features
+
+- Orbital "mission control" UI: each agent lights up, streams its tool calls, and checks off when done
+- Orchestrator returns a JSON plan, validated with Zod (retry once, then a safe fallback plan)
+- Independent tasks run in parallel; dependent ones wait for their inputs
+- Live streaming of every step with Server-Sent Events
+- Voice input (Web Speech API) and spoken replies (`speechSynthesis`)
+- Demo mode with no API key; real answers from any OpenAI-compatible LLM when a key is set
+- Guard rails: max-steps limit, dependency-loop detection, per-IP daily rate limit, input validation
+
+## Tech stack
+
+Next.js (App Router) · TypeScript · Tailwind CSS · Zod · Server-Sent Events · Web Speech API · deployed on Vercel
+
+## Architecture
+
+```
+Browser ──POST /api/mission──▶ Orchestrator LLM ──▶ JSON plan (Zod-validated)
+   ▲                                   │
+   │  SSE: plan, agent_status,         ▼
+   │  agent_log, final           run ready tasks in parallel
+   └──────────────────────────── Researcher · Memory · Planner · Writer
+                                 (same LLM, different system prompt each)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Key files: `src/lib/orchestrator.ts` (plan → run → merge), `src/app/api/mission/route.ts` (SSE stream), `src/components/Orbit.tsx` (UI).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Hardest problem I solved
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+_Write this yourself once you've built it further — e.g. keeping agents from looping forever, or getting reliable JSON plans from the LLM._
 
-## Learn More
+## Run it locally
 
-To learn more about Next.js, take a look at the following resources:
+```bash
+npm install
+cp .env.example .env.local   # optional: add LLM_API_KEY for real answers
+npm run dev
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+Open http://localhost:3000.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Environment variables
 
-## Deploy on Vercel
+| Name | Needed | What it is |
+| --- | --- | --- |
+| `LLM_API_KEY` | optional | Key for an OpenAI-compatible API. Without it, Jarvis runs in demo mode. |
+| `LLM_BASE_URL` | optional | Defaults to Groq: `https://api.groq.com/openai/v1` |
+| `LLM_MODEL` | optional | Defaults to `llama-3.3-70b-versatile` |
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+The key is only read on the server and is never sent to the browser.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Roadmap
+
+- [ ] Google login and saved conversations (Auth.js + Postgres)
+- [ ] Web search tool for the Researcher
+- [ ] Long-term memory with pgvector
+- [ ] Reminders

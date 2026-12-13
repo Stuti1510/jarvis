@@ -1,0 +1,51 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Jarvis — multi-agent AI</title></head><body>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0B0D12;color:#E8ECF2;font-family:'Space Grotesk',system-ui,sans-serif}
+.w{min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:32px 20px 48px;gap:28px;text-align:center}
+.k{font:500 12px 'JetBrains Mono',monospace;letter-spacing:.18em;color:#5EE6D0}
+h1{margin:6px 0 0;font-size:clamp(30px,5vw,54px);font-weight:700;line-height:1.1}
+p.s{margin:0 auto;max-width:600px;color:#A3ACBD;font-size:17px;line-height:1.6}
+.o{position:relative;width:100%;max-width:560px;height:460px}
+.r{position:absolute;left:50%;top:50%;border:1px solid #1E2330;border-radius:50%;transform:translate(-50%,-50%)}
+.r2{border-style:dashed;animation:sp 60s linear infinite}
+@keyframes sp{to{transform:translate(-50%,-50%) rotate(360deg)}}
+.c{position:absolute;left:50%;top:50%;width:140px;height:140px;transform:translate(-50%,-50%);border-radius:50%;background:#10141C;border:2px solid #5EE6D0;box-shadow:0 0 60px rgba(94,230,208,.35),inset 0 0 40px rgba(94,230,208,.18);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;animation:pu 2.4s ease-in-out infinite}
+@keyframes pu{50%{filter:brightness(1.3)}}
+.c b{font:500 10px 'JetBrains Mono',monospace;letter-spacing:.14em;color:#5EE6D0}
+.p{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.d{width:48px;height:48px;border-radius:50%;background:#161A24;border:2px solid #333B4D}
+.a .d{background:#5EE6D0;border:0;box-shadow:0 0 28px #5EE6D0;animation:gl 3s ease-in-out infinite}
+@keyframes gl{50%{box-shadow:0 0 8px #5EE6D0}}
+.p i{font:normal 11px 'JetBrains Mono',monospace;color:#A3ACBD}
+.a i{color:#5EE6D0}
+.btn{display:inline-block;padding:16px 30px;border-radius:999px;background:#5EE6D0;color:#0B0D12;font-weight:700;font-size:16px;text-decoration:none}
+.btn2{display:inline-block;padding:16px 30px;border-radius:999px;border:1px solid #333B4D;color:#E8ECF2;font-weight:600;font-size:16px;text-decoration:none}
+.g{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;width:100%;max-width:980px;text-align:left}
+.f{background:#121620;border:1px solid #1E2330;border-radius:16px;padding:20px}
+.f h3{margin:0 0 6px;font-size:17px}.f p{margin:0;color:#A3ACBD;font-size:14px;line-height:1.55}
+@media (max-width:520px){.o{height:380px;transform:scale(.82)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+<div class="w">
+<div><div class="k">JARVIS · MULTI-AGENT AI</div><h1>One request. Four agents.<br>Watch them work.</h1></div>
+<p class="s">Jarvis's orchestrator breaks your request into tasks, hands them to a Researcher, Planner, Writer and Memory agent, and streams every step live.</p>
+<div class="o" aria-hidden="true">
+<div class="r" style="width:230px;height:230px"></div><div class="r r2" style="width:350px;height:350px"></div><div class="r" style="width:450px;height:450px"></div>
+<div class="c"><b>ORCHESTRATOR</b><span>Delegating</span></div>
+<div class="p a" style="left:calc(50% - 175px);top:50%"><div class="d"></div>Researcher<i>searching…</i></div>
+<div class="p" style="left:calc(50% + 81px);top:calc(50% - 81px)"><div class="d" style="border-color:#8B95A8"></div>Memory<i>done</i></div>
+<div class="p" style="left:calc(50% + 159px);top:calc(50% + 159px)"><div class="d" style="border-color:#FFB547"></div>Planner<i style="color:#FFB547">queued</i></div>
+<div class="p" style="left:calc(50% - 134px);top:calc(50% - 180px)"><div class="d"></div>Writer<i>queued</i></div>
+</div>
+<div style="display:flex;gap:12px;flex-wrap:wrap;justify-content:center">
+<a class="btn" href="https://jarvis-psi-nine-19.vercel.app" target="_blank" rel="noopener">Launch Jarvis</a>
+<a class="btn2" href="https://github.com/Stuti1510/jarvis" target="_blank" rel="noopener">View the code</a>
+</div>
+<div class="g">
+<div class="f"><h3>Plans like a team</h3><p>The orchestrator turns one request into a JSON plan of tasks and decides which agents run in parallel.</p></div>
+<div class="f"><h3>Live mission control</h3><p>Every agent's status and tool calls stream to your screen in real time as they happen.</p></div>
+<div class="f"><h3>Talk to it</h3><p>Speak your request and hear the answer back, right in the browser.</p></div>
+</div>
+</div>
+</body></html>
